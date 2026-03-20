@@ -45,12 +45,30 @@ group :development, :test do
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem 'brakeman', require: false
 
+  # Testing and test data
   gem 'factory_bot_rails', require: false
   gem 'ffaker', require: false
   gem 'rspec-rails', require: false
+  gem 'rubocop'
   gem 'rubocop-factory_bot'
   gem 'rubocop-performance'
   gem 'rubocop-rails'
   gem 'rubocop-rspec'
   gem 'shoulda-matchers', require: false
 end
+
+# Background Jobs
+gem 'redis'
+gem 'sidekiq'
+
+# File Attachments
+gem 'aws-sdk-s3' # or local storage for dev
+
+# Pagination (for large datasets)
+gem 'kaminari'
+
+# Serialization
+gem 'active_model_serializers'
+
+# Environment variables
+gem 'dotenv-rails', groups: %i[development test]
