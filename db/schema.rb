@@ -10,9 +10,59 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_20_201030) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_20_220030) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.bigint "record_id", null: false
+    t.string "record_type", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.string "content_type"
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.string "key", null: false
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "comunicado_recipients", force: :cascade do |t|
+    t.bigint "comunicado_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "recipient_id", null: false
+    t.string "recipient_type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["comunicado_id", "recipient_type", "recipient_id"], name: "idx_comunicado_recipients_unique", unique: true
+    t.index ["comunicado_id"], name: "index_comunicado_recipients_on_comunicado_id"
+    t.index ["recipient_type", "recipient_id"], name: "index_comunicado_recipients_on_recipient_type_and_recipient_id"
+  end
+
+  create_table "comunicados", force: :cascade do |t|
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.bigint "school_id", null: false
+    t.integer "status", default: 0, null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index ["school_id", "status"], name: "index_comunicados_on_school_id_and_status"
+    t.index ["school_id"], name: "index_comunicados_on_school_id"
+  end
 
   create_table "guardians", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -70,6 +120,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_20_201030) do
     t.index ["school_id"], name: "index_turmas_on_school_id"
   end
 
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "comunicado_recipients", "comunicados"
+  add_foreign_key "comunicados", "schools"
   add_foreign_key "student_guardians", "guardians"
   add_foreign_key "student_guardians", "students"
   add_foreign_key "student_turmas", "students"
