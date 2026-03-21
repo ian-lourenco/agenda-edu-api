@@ -1,24 +1,143 @@
-# README
+# Agenda Edu API
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+API REST para gerenciamento de comunicados escolares. Permite criar, enviar e acompanhar comunicados destinados a responsáveis de alunos, com suporte a envio em massa via processamento assíncrono.
 
-Things you may want to cover:
+---
 
-* Ruby version
+## Stack
 
-* System dependencies
+| Tecnologia | Versão | Uso |
+|---|---|---|
+| Ruby | 3.x | Linguagem |
+| Rails | 8.1 | Framework API-only |
+| PostgreSQL | 15+ | Banco de dados |
+| Redis | 7+ | Backend do Sidekiq |
+| Sidekiq | 7.x | Processamento de jobs assíncronos |
+| RSpec | 3.x | Testes |
+| ActiveStorage | — | Anexos nos comunicados |
 
-* Configuration
+---
 
-* Database creation
+## Pré-requisitos
 
-* Database initialization
+- Ruby 3.x
+- PostgreSQL rodando localmente
+- Redis rodando localmente
+- Bundler (`gem install bundler`)
 
-* How to run the test suite
+---
 
-* Services (job queues, cache servers, search engines, etc.)
+## Configuração
 
-* Deployment instructions
+### 1. Clonar o repositório
 
-* ...
+```bash
+git clone <url-do-repositorio>
+cd agenda_edu_api
+```
+
+### 2. Instalar dependências
+
+```bash
+bundle install
+```
+
+### 3. Variáveis de ambiente
+
+Copie o arquivo de exemplo e preencha com seus dados locais:
+
+```bash
+cp .env.example .env
+```
+
+Edite o `.env`:
+
+```env
+DB_HOST=localhost
+DB_USER=seu_usuario_postgres
+DB_PASS=sua_senha_postgres
+REDIS_URL=redis://localhost:6379/0
+```
+
+### 4. Banco de dados
+
+```bash
+bin/rails db:create
+bin/rails db:migrate
+bin/rails db:seed   # popula com 3 escolas, 10k alunos, 15k responsáveis
+```
+
+### 5. Iniciar o servidor
+
+```bash
+bin/rails server
+```
+
+A API estará disponível em `http://localhost:3000`.
+
+### 6. Iniciar o Sidekiq (necessário para envio de comunicados)
+
+Em outro terminal:
+
+```bash
+bundle exec sidekiq
+```
+
+---
+
+## Testes
+
+```bash
+bundle exec rspec
+```
+
+Para rodar com formatação detalhada:
+
+```bash
+bundle exec rspec --format documentation
+```
+
+---
+
+## Endpoints
+
+O contexto de escola é passado via header em todas as requisições:
+
+```
+X-School-Id: <id_da_escola>
+```
+
+Para confirmação de leitura, o header de responsável também é necessário:
+
+```
+X-Guardian-Id: <id_do_responsavel>
+```
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/comunicados` | Lista comunicados da escola |
+| `POST` | `/comunicados` | Cria novo comunicado (rascunho) |
+| `GET` | `/comunicados/:id` | Exibe um comunicado |
+| `PATCH` | `/comunicados/:id` | Atualiza comunicado (somente rascunhos) |
+| `DELETE` | `/comunicados/:id` | Remove comunicado |
+| `POST` | `/comunicados/:id/send` | Envia comunicado e dispara entregas |
+| `POST` | `/comunicados/:id/read` | Marca comunicado como lido pelo responsável |
+| `GET` | `/comunicados/:id/stats` | Estatísticas de leitura do comunicado |
+
+Consulte [payloads.md](payloads.md) para exemplos de requisição e resposta.
+
+---
+
+## Arquitetura
+
+```
+app/
+├── controllers/     # Lean controllers — delegam lógica para services
+├── services/        # Service Objects — lógica de negócio isolada
+├── queries/         # Query Objects — consultas complexas reutilizáveis
+├── serializers/     # Plain Ruby Serializers — serialização explícita
+├── jobs/            # Background jobs via Sidekiq
+└── models/          # ActiveRecord — validações e associações
+```
+
+Consulte [decisions.md](decisions.md) para decisões arquiteturais e trade-offs.
