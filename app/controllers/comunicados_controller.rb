@@ -1,5 +1,5 @@
 class ComunicadosController < ApplicationController
-  before_action :set_comunicado, only: %i[show update destroy]
+  before_action :set_comunicado, only: %i[show update destroy send_comunicado]
 
   def index
     comunicados = @current_school.comunicados.includes(:comunicado_recipients)
@@ -32,6 +32,16 @@ class ComunicadosController < ApplicationController
 
   def destroy
     result = DestroyComunicado.call(comunicado: @comunicado)
+
+    if result.success?
+      render json: { message: result.message }, status: :ok
+    else
+      render json: { error: result.message }, status: :unprocessable_content
+    end
+  end
+
+  def send_comunicado
+    result = SendComunicado.call(comunicado: @comunicado)
 
     if result.success?
       render json: { message: result.message }, status: :ok
