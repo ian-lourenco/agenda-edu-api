@@ -28,54 +28,7 @@ API REST para gerenciamento de comunicados escolares. Permite criar, enviar e ac
 ---
 
 ## Configuração
-
-Escolha entre rodar via **Docker Compose** (recomendado, sem instalar nada localmente) ou **localmente**.
-
----
-
-### Opção A — Docker Compose
-
-#### 1. Clonar e configurar variáveis
-
-```bash
-$clone o repositório$
-cp .env.example .env   # ajuste DB_USER / DB_PASS se quiser
-```
-
-#### 2. Subir os serviços
-
-```bash
-docker compose up --build
-```
-
-Isso irá:
-- Construir a imagem de desenvolvimento (`Dockerfile.dev`)
-- Subir PostgreSQL 16 e Redis 7
-- Aguardar os healthchecks de postgres e redis antes de iniciar a app e o Sidekiq
-- Rodar `db:prepare` automaticamente (cria banco + executa migrations)
-
-A API estará disponível em `http://localhost:3000`.
-
-#### 3. Popular o banco com dados de seed (opcional, primeira vez)
-
-Em outro terminal:
-
-```bash
-docker compose exec app bin/rails db:seed
-```
-
-> Seeds são destrutivos (apagam e reinserem tudo). Não rode novamente se quiser preservar dados.
-
-#### 4. Parar os serviços
-
-```bash
-docker compose down          # para e remove containers
-docker compose down -v       # também remove volumes (apaga o banco)
-```
-
----
-
-### Opção B — Instalação local
+### Instalação local
 
 #### 1. Clonar o repositório
 
@@ -104,6 +57,14 @@ Edite o `.env`:
 DB_HOST=localhost
 DB_USER=seu_usuario_postgres
 DB_PASS=sua_senha_postgres
+REDIS_URL=redis://localhost:6379/0
+```
+
+Provavelmente será:
+```env
+DB_HOST=localhost
+DB_USER=agenda_edu
+DB_PASS=agenda_edu_password
 REDIS_URL=redis://localhost:6379/0
 ```
 
@@ -139,12 +100,6 @@ bundle exec sidekiq
 
 ```bash
 bundle exec rspec
-```
-
-**Via Docker:**
-
-```bash
-docker compose exec app bundle exec rspec
 ```
 
 Para rodar com formatação detalhada:
