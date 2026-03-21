@@ -1,0 +1,155 @@
+require 'rails_helper'
+
+RSpec.describe 'Comunicados', type: :request do
+  let(:school) { create(:school) }
+  let(:headers) { { 'X-School-Id' => school.id } }
+
+  describe 'GET /comunicados' do
+    before { create(:comunicado, school: school) }
+
+    context 'with valid school header' do
+      it 'returns ok status' do
+        get '/comunicados', headers: headers
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'returns the school comunicados' do
+        get '/comunicados', headers: headers
+        expect(response.parsed_body.length).to eq(1)
+      end
+
+      it 'does not return other schools comunicados' do
+        create(:comunicado, school: create(:school))
+        get '/comunicados', headers: headers
+        expect(response.parsed_body.length).to eq(1)
+      end
+    end
+
+    context 'without school header' do
+      it 'returns not found status' do
+        get '/comunicados'
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'GET /comunicados/:id' do
+    let(:comunicado) { create(:comunicado, school: school) }
+
+    it 'returns ok status' do
+      get "/comunicados/#{comunicado.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'returns the comunicado data' do
+      get "/comunicados/#{comunicado.id}", headers: headers
+      expect(response.parsed_body['title']).to eq(comunicado.title)
+    end
+
+    context 'when comunicado belongs to another school' do
+      let(:other_comunicado) { create(:comunicado, school: create(:school)) }
+
+      it 'returns not found status' do
+        get "/comunicados/#{other_comunicado.id}", headers: headers
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'POST /comunicados' do
+    let(:turma) { create(:turma, school: school) }
+    let(:valid_params) do
+      {
+        comunicado: {
+          title: 'Reunião de pais',
+          content: 'Detalhes da reunião',
+          recipients: [{ type: 'Turma', id: turma.id }]
+        }
+      }
+    end
+
+    context 'with valid params' do
+      it 'returns created status' do
+        post '/comunicados', params: valid_params, headers: headers, as: :json
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'creates a comunicado' do
+        expect { post '/comunicados', params: valid_params, headers: headers, as: :json }
+          .to change(Comunicado, :count).by(1)
+      end
+    end
+
+    context 'with invalid params' do
+      let(:invalid_params) { { comunicado: { title: '', content: '' } } }
+
+      it 'returns unprocessable entity status' do
+        post '/comunicados', params: invalid_params, headers: headers, as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it 'does not create a comunicado' do
+        expect { post '/comunicados', params: invalid_params, headers: headers, as: :json }
+          .not_to change(Comunicado, :count)
+      end
+    end
+  end
+
+  describe 'PATCH /comunicados/:id' do
+    let(:comunicado) { create(:comunicado, school: school) }
+    let(:valid_params) { { comunicado: { title: 'Updated title' } } }
+
+    context 'when comunicado is draft' do
+      it 'returns ok status' do
+        patch "/comunicados/#{comunicado.id}", params: valid_params, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'updates the comunicado' do
+        patch "/comunicados/#{comunicado.id}", params: valid_params, headers: headers, as: :json
+        expect(comunicado.reload.title).to eq('Updated title')
+      end
+    end
+
+    context 'when comunicado is sent' do
+      let(:comunicado) { create(:comunicado, school: school, status: :sent) }
+
+      it 'returns unprocessable entity status' do
+        patch "/comunicados/#{comunicado.id}", params: valid_params, headers: headers, as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    context 'when comunicado does not belong to the school' do
+      let(:other_comunicado) { create(:comunicado, school: create(:school)) }
+
+      it 'returns not found status' do
+        patch "/comunicados/#{other_comunicado.id}", params: valid_params, headers: headers, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'DELETE /comunicados/:id' do
+    let!(:comunicado) { create(:comunicado, school: school) }
+
+    it 'returns ok status' do
+      delete "/comunicados/#{comunicado.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'destroys the comunicado' do
+      expect { delete "/comunicados/#{comunicado.id}", headers: headers }
+        .to change(Comunicado, :count).by(-1)
+    end
+
+    context 'when comunicado does not belong to the school' do
+      let(:other_comunicado) { create(:comunicado, school: create(:school)) }
+
+      it 'returns not found status' do
+        delete "/comunicados/#{other_comunicado.id}", headers: headers
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+end
