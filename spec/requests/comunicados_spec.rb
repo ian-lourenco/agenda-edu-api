@@ -130,6 +130,45 @@ RSpec.describe 'Comunicados', type: :request do
     end
   end
 
+  describe 'POST /comunicados/:id/send' do
+    let(:comunicado) { create(:comunicado, school: school) }
+
+    context 'when comunicado is draft' do
+      it 'returns ok status' do
+        post "/comunicados/#{comunicado.id}/send", headers: headers
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'changes status to sent' do
+        post "/comunicados/#{comunicado.id}/send", headers: headers
+        expect(comunicado.reload.status).to eq('sent')
+      end
+
+      it 'enqueues ProcessDeliveriesJob' do
+        expect { post "/comunicados/#{comunicado.id}/send", headers: headers }
+          .to have_enqueued_job(ProcessDeliveriesJob)
+      end
+    end
+
+    context 'when comunicado is already sent' do
+      let(:comunicado) { create(:comunicado, school: school, status: :sent) }
+
+      it 'returns unprocessable content status' do
+        post "/comunicados/#{comunicado.id}/send", headers: headers
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    context 'when comunicado does not belong to the school' do
+      let(:other_comunicado) { create(:comunicado, school: create(:school)) }
+
+      it 'returns not found status' do
+        post "/comunicados/#{other_comunicado.id}/send", headers: headers
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe 'DELETE /comunicados/:id' do
     let!(:comunicado) { create(:comunicado, school: school) }
 
