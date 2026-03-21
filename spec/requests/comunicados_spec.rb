@@ -169,6 +169,80 @@ RSpec.describe 'Comunicados', type: :request do
     end
   end
 
+  describe 'POST /comunicados/:id/read' do
+    let(:comunicado) { create(:comunicado, school: school, status: :sent) }
+    let(:guardian) { create(:guardian) }
+    let(:read_headers) { headers.merge('X-Guardian-Id' => guardian.id) }
+
+    context 'when delivery exists' do
+      before { create(:delivery, comunicado: comunicado, guardian: guardian) }
+
+      it 'returns ok status' do
+        post "/comunicados/#{comunicado.id}/read", headers: read_headers
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'marks the delivery as read' do
+        post "/comunicados/#{comunicado.id}/read", headers: read_headers
+        expect(Delivery.find_by(comunicado: comunicado, guardian: guardian).read_at).not_to be_nil
+      end
+    end
+
+    context 'when no delivery exists for the guardian' do
+      it 'returns unprocessable content status' do
+        post "/comunicados/#{comunicado.id}/read", headers: read_headers
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    context 'without guardian header' do
+      it 'returns not found status' do
+        post "/comunicados/#{comunicado.id}/read", headers: headers
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'GET /comunicados/:id/stats' do
+    let(:comunicado) { create(:comunicado, school: school, status: :sent) }
+
+    it 'returns ok status' do
+      get "/comunicados/#{comunicado.id}/stats", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'returns the expected statistics shape' do
+      get "/comunicados/#{comunicado.id}/stats", headers: headers
+      body = response.parsed_body
+      expect(body.keys).to match_array(%w[total read unread read_percentage])
+    end
+
+    context 'with read and unread deliveries' do
+      let(:guardians) { create_list(:guardian, 3) }
+
+      before do
+        create(:delivery, comunicado: comunicado, guardian: guardians[0], read_at: Time.current)
+        create(:delivery, comunicado: comunicado, guardian: guardians[1])
+        create(:delivery, comunicado: comunicado, guardian: guardians[2])
+      end
+
+      it {
+        get "/comunicados/#{comunicado.id}/stats", headers: headers
+        expect(response.parsed_body['total']).to eq(3)
+      }
+
+      it {
+        get "/comunicados/#{comunicado.id}/stats", headers: headers
+        expect(response.parsed_body['read']).to eq(1)
+      }
+
+      it {
+        get "/comunicados/#{comunicado.id}/stats", headers: headers
+        expect(response.parsed_body['unread']).to eq(2)
+      }
+    end
+  end
+
   describe 'DELETE /comunicados/:id' do
     let!(:comunicado) { create(:comunicado, school: school) }
 
