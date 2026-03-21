@@ -29,20 +29,68 @@ API REST para gerenciamento de comunicados escolares. Permite criar, enviar e ac
 
 ## Configuração
 
-### 1. Clonar o repositório
+Escolha entre rodar via **Docker Compose** (recomendado, sem instalar nada localmente) ou **localmente**.
+
+---
+
+### Opção A — Docker Compose
+
+#### 1. Clonar e configurar variáveis
+
+```bash
+$clone o repositório$
+cp .env.example .env   # ajuste DB_USER / DB_PASS se quiser
+```
+
+#### 2. Subir os serviços
+
+```bash
+docker compose up --build
+```
+
+Isso irá:
+- Construir a imagem de desenvolvimento (`Dockerfile.dev`)
+- Subir PostgreSQL 16 e Redis 7
+- Aguardar os healthchecks de postgres e redis antes de iniciar a app e o Sidekiq
+- Rodar `db:prepare` automaticamente (cria banco + executa migrations)
+
+A API estará disponível em `http://localhost:3000`.
+
+#### 3. Popular o banco com dados de seed (opcional, primeira vez)
+
+Em outro terminal:
+
+```bash
+docker compose exec app bin/rails db:seed
+```
+
+> Seeds são destrutivos (apagam e reinserem tudo). Não rode novamente se quiser preservar dados.
+
+#### 4. Parar os serviços
+
+```bash
+docker compose down          # para e remove containers
+docker compose down -v       # também remove volumes (apaga o banco)
+```
+
+---
+
+### Opção B — Instalação local
+
+#### 1. Clonar o repositório
 
 ```bash
 git clone <url-do-repositorio>
 cd agenda_edu_api
 ```
 
-### 2. Instalar dependências
+#### 2. Instalar dependências
 
 ```bash
 bundle install
 ```
 
-### 3. Variáveis de ambiente
+#### 3. Variáveis de ambiente
 
 Copie o arquivo de exemplo e preencha com seus dados locais:
 
@@ -59,7 +107,7 @@ DB_PASS=sua_senha_postgres
 REDIS_URL=redis://localhost:6379/0
 ```
 
-### 4. Banco de dados
+#### 4. Banco de dados
 
 ```bash
 bin/rails db:create
@@ -67,7 +115,7 @@ bin/rails db:migrate
 bin/rails db:seed   # popula com 3 escolas, 10k alunos, 15k responsáveis
 ```
 
-### 5. Iniciar o servidor
+#### 5. Iniciar o servidor
 
 ```bash
 bin/rails server
@@ -75,7 +123,7 @@ bin/rails server
 
 A API estará disponível em `http://localhost:3000`.
 
-### 6. Iniciar o Sidekiq (necessário para envio de comunicados)
+#### 6. Iniciar o Sidekiq (necessário para envio de comunicados)
 
 Em outro terminal:
 
@@ -87,8 +135,16 @@ bundle exec sidekiq
 
 ## Testes
 
+**Localmente:**
+
 ```bash
 bundle exec rspec
+```
+
+**Via Docker:**
+
+```bash
+docker compose exec app bundle exec rspec
 ```
 
 Para rodar com formatação detalhada:
