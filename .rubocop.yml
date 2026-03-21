@@ -32,3 +32,9 @@ Naming/MethodParameterName:
     - db/**/*
 Naming/VariableNumber:
   Enabled: false
+
+RSpec/ExampleLength:
+  Max: 8
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 7
