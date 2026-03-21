@@ -1,8 +1,7 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
+# Always prepare the database (create + migrate if needed). Safe to run on
+# every startup since db:prepare is idempotent.
+./bin/rails db:prepare
 
 exec "${@}"

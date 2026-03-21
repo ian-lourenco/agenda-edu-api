@@ -10,7 +10,7 @@ services:
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-agenda_edu}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-agenda_edu} -d agenda_edu_api_development"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -44,7 +44,6 @@ services:
         condition: service_healthy
     volumes:
       - .:/rails
-      - bundle_cache:/usr/local/bundle
 
   sidekiq:
     build:
@@ -64,8 +63,6 @@ services:
         condition: service_healthy
     volumes:
       - .:/rails
-      - bundle_cache:/usr/local/bundle
 
 volumes:
   postgres_data:
-  bundle_cache:
