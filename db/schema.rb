@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_20_220030) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_20_222000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_20_220030) do
     t.datetime "updated_at", null: false
     t.index ["school_id", "status"], name: "index_comunicados_on_school_id_and_status"
     t.index ["school_id"], name: "index_comunicados_on_school_id"
+  end
+
+  create_table "deliveries", force: :cascade do |t|
+    t.bigint "comunicado_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "guardian_id", null: false
+    t.datetime "read_at"
+    t.datetime "updated_at", null: false
+    t.index ["comunicado_id", "guardian_id"], name: "index_deliveries_on_comunicado_id_and_guardian_id", unique: true
+    t.index ["comunicado_id"], name: "index_deliveries_on_comunicado_id"
+    t.index ["guardian_id"], name: "index_deliveries_on_guardian_id"
   end
 
   create_table "guardians", force: :cascade do |t|
@@ -124,6 +135,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_20_220030) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "comunicado_recipients", "comunicados"
   add_foreign_key "comunicados", "schools"
+  add_foreign_key "deliveries", "comunicados"
+  add_foreign_key "deliveries", "guardians"
   add_foreign_key "student_guardians", "guardians"
   add_foreign_key "student_guardians", "students"
   add_foreign_key "student_turmas", "students"
