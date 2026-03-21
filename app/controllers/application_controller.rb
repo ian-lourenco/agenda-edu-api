@@ -9,4 +9,11 @@ class ApplicationController < ActionController::API
 
     render json: { error: 'School not found' }, status: :not_found unless @current_school
   end
+
+  def set_current_guardian
+    guardian_id = request.headers['X-Guardian-Id']
+    @current_guardian = Guardian.find_by(id: guardian_id)
+
+    render json: { error: 'Guardian not found' }, status: :not_found unless @current_guardian
+  end
 end

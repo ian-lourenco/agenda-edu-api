@@ -1,5 +1,6 @@
 class ComunicadosController < ApplicationController
-  before_action :set_comunicado, only: %i[show update destroy send_comunicado]
+  before_action :set_comunicado, only: %i[show update destroy send_comunicado mark_as_read stats]
+  before_action :set_current_guardian, only: %i[mark_as_read]
 
   def index
     comunicados = @current_school.comunicados.includes(:comunicado_recipients)
@@ -48,6 +49,20 @@ class ComunicadosController < ApplicationController
     else
       render json: { error: result.message }, status: :unprocessable_content
     end
+  end
+
+  def mark_as_read
+    result = MarkAsRead.call(comunicado: @comunicado, guardian: @current_guardian)
+
+    if result.success?
+      render json: { message: result.message }, status: :ok
+    else
+      render json: { error: result.message }, status: :unprocessable_content
+    end
+  end
+
+  def stats
+    render json: ComunicadoStatisticsQuery.call(comunicado: @comunicado), status: :ok
   end
 
   private

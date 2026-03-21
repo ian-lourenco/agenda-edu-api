@@ -4,6 +4,8 @@ Rails.application.routes.draw do
   resources :comunicados, only: %i[index show create update destroy] do
     member do
       post :send_comunicado, path: 'send'
+      post :mark_as_read, path: 'read'
+      get  :stats
     end
   end
 end
