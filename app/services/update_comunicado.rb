@@ -10,6 +10,7 @@ class UpdateComunicado < ApplicationService
     ActiveRecord::Base.transaction do
       @comunicado.update!(comunicado_params)
       rebuild_recipients! if @params.key?(:recipients)
+      @comunicado.comunicado_recipients.reload
       SuccessResult.new(data: @comunicado, message: 'Comunicado updated successfully')
     end
   rescue ActiveRecord::RecordInvalid => e

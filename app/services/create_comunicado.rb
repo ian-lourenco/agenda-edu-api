@@ -9,6 +9,7 @@ class CreateComunicado < ApplicationService
       comunicado = @school.comunicados.new(comunicado_params)
       comunicado.save!
       build_recipients!(comunicado)
+      comunicado.comunicado_recipients.reload
       SuccessResult.new(data: comunicado, message: 'Comunicado created successfully')
     end
   rescue ActiveRecord::RecordInvalid => e
