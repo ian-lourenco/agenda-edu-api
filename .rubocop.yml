@@ -22,8 +22,15 @@ Style/FrozenStringLiteralComment:
 Lint/MissingSuper:
   Enabled: false
 
+Layout/LineLength:
+  Exclude:
+    - db/**/*
+
 Metrics/MethodLength:
   Max: 15
+  Exclude:
+    - db/**/*
+Metrics/AbcSize:
   Exclude:
     - db/**/*
 
