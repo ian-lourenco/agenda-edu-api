@@ -1,65 +1,77 @@
 # Payloads para Teste Manual (Insomnia / Postman)
 
-> Os IDs abaixo são exemplos baseados nos dados do `db/seeds.rb`. Ajuste conforme os IDs reais do seu banco após rodar `db:seed`.
->
-> IDs de referência pós-seed:
-> - `school_id = 4`
-> - `turma_id = 51`
-> - `student_id = 10001`
-> - `guardian_id = 15001`
-> - `comunicado_id (sent) = 10`
-> - `comunicado_id (draft) = 12`
+IDs de referência após `db:seed`:
+
+| Entidade | ID | Nome |
+|---|---|---|
+| School | `1` | Escola Estadual Dom Pedro II |
+| School | `2` | Colégio Municipal Tiradentes |
+| Turma | `1` | 1A Alfa (school 1) |
+| Turma | `2` | 1B Beta (school 1) |
+| Turma | `3` | 2A Gama (school 1) |
+| Student | `1` | Ana Silva |
+| Student | `2` | Bruno Ferreira |
+| Guardian | `1` | Ursula Silva (sem leitura no comunicado 1) |
+| Guardian | `4` | (já leu o comunicado 1) |
+| Comunicado `sent` | `1` | Reunião de Pais - 1º Bimestre (school 1) |
+| Comunicado `sent` | `2` | Calendário de Provas - 1º Semestre (school 1) |
+| Comunicado `draft` | `3` | Aviso: Feriado Municipal (school 1) |
 
 ---
 
 ## Headers comuns
 
-| Header | Valor de exemplo | Obrigatório em |
+| Header | Valor | Obrigatório em |
 |---|---|---|
-| `X-School-Id` | `4` | Todas as rotas |
-| `X-Guardian-Id` | `15001` | `POST /comunicados/:id/read` |
+| `X-School-Id` | `1` | Todas as rotas |
+| `X-Guardian-Id` | `1` | `POST /comunicados/:id/read` |
 | `Content-Type` | `application/json` | POST e PATCH |
 
 ---
 
 ## GET /comunicados
 
-Lista todos os comunicados da escola.
+Lista todos os comunicados da escola 1.
 
 ```
 GET http://localhost:3000/comunicados
-X-School-Id: 4
+X-School-Id: 1
 ```
 
 **Resposta 200:**
 ```json
 [
   {
-    "id": 12,
-    "title": "Aviso: Feriado Municipal",
-    "content": "Informamos que não haverá aula no feriado municipal do próximo dia 15.",
-    "status": "draft",
-    "attachment_url": null,
-    "recipients": [],
-    "created_at": "2026-03-21T00:00:00.000Z"
-  },
-  {
-    "id": 10,
+    "id": 1,
     "title": "Reunião de Pais - 1º Bimestre",
-    "content": "Convidamos todos os responsáveis para a reunião bimestral de acompanhamento pedagógico.",
+    "content": "...",
     "status": "sent",
+    "school_id": 1,
     "attachment_url": null,
     "recipients": [
-      { "type": "School", "id": 4 }
+      { "type": "School", "id": 1 }
     ],
-    "created_at": "2026-03-07T00:00:00.000Z"
+    "created_at": "2026-03-21T00:00:00.000Z",
+    "updated_at": "2026-03-21T00:00:00.000Z"
+  },
+  {
+    "id": 3,
+    "title": "Aviso: Feriado Municipal",
+    "content": "...",
+    "status": "draft",
+    "school_id": 1,
+    "attachment_url": null,
+    "recipients": [],
+    "created_at": "2026-03-21T00:00:00.000Z",
+    "updated_at": "2026-03-21T00:00:00.000Z"
   }
 ]
 ```
 
-**Sem header (404):**
+**School inexistente (404):**
 ```
 GET http://localhost:3000/comunicados
+X-School-Id: 9999
 ```
 ```json
 { "error": "School not found" }
@@ -70,29 +82,31 @@ GET http://localhost:3000/comunicados
 ## GET /comunicados/:id
 
 ```
-GET http://localhost:3000/comunicados/10
-X-School-Id: 4
+GET http://localhost:3000/comunicados/1
+X-School-Id: 1
 ```
 
 **Resposta 200:**
 ```json
 {
-  "id": 10,
+  "id": 1,
   "title": "Reunião de Pais - 1º Bimestre",
   "content": "Convidamos todos os responsáveis para a reunião bimestral de acompanhamento pedagógico.",
   "status": "sent",
+  "school_id": 1,
   "attachment_url": null,
   "recipients": [
-    { "type": "School", "id": 4 }
+    { "type": "School", "id": 1 }
   ],
-  "created_at": "2026-03-07T00:00:00.000Z"
+  "created_at": "2026-03-21T00:00:00.000Z",
+  "updated_at": "2026-03-21T00:00:00.000Z"
 }
 ```
 
 **Comunicado de outra escola (404):**
 ```
-GET http://localhost:3000/comunicados/1
-X-School-Id: 4
+GET http://localhost:3000/comunicados/4
+X-School-Id: 1
 ```
 ```json
 { "error": "Comunicado not found" }
@@ -102,22 +116,22 @@ X-School-Id: 4
 
 ## POST /comunicados
 
-Cria um comunicado com destinatários. Status inicial é sempre `draft`.
+Cria um comunicado. Status inicial é sempre `draft`.
 
 ### Destinatário: escola inteira
 
 ```
 POST http://localhost:3000/comunicados
-X-School-Id: 4
+X-School-Id: 1
 Content-Type: application/json
 ```
 ```json
 {
   "comunicado": {
     "title": "Comunicado Geral",
-    "content": "Este comunicado é para toda a escola.",
+    "content": "Este comunicado é destinado a toda a escola.",
     "recipients": [
-      { "type": "School", "id": 4 }
+      { "type": "School", "id": 1 }
     ]
   }
 }
@@ -129,9 +143,9 @@ Content-Type: application/json
 {
   "comunicado": {
     "title": "Aviso para a Turma 1A Alfa",
-    "content": "Reunião específica para pais da turma.",
+    "content": "Reunião específica para os pais da turma 1A Alfa.",
     "recipients": [
-      { "type": "Turma", "id": 51 }
+      { "type": "Turma", "id": 1 }
     ]
   }
 }
@@ -142,10 +156,10 @@ Content-Type: application/json
 ```json
 {
   "comunicado": {
-    "title": "Aviso individual",
+    "title": "Aviso individual - Ana Silva",
     "content": "Por favor entre em contato com a secretaria.",
     "recipients": [
-      { "type": "Student", "id": 10001 }
+      { "type": "Student", "id": 1 }
     ]
   }
 }
@@ -156,12 +170,12 @@ Content-Type: application/json
 ```json
 {
   "comunicado": {
-    "title": "Aviso para turmas selecionadas",
-    "content": "Haverá apresentação cultural nas turmas abaixo.",
+    "title": "Apresentação Cultural - Turmas 1A e 1B",
+    "content": "Haverá apresentação cultural nas turmas abaixo na próxima sexta.",
     "recipients": [
-      { "type": "Turma", "id": 51 },
-      { "type": "Turma", "id": 52 },
-      { "type": "Student", "id": 10050 }
+      { "type": "Turma", "id": 1 },
+      { "type": "Turma", "id": 2 },
+      { "type": "Student", "id": 3 }
     ]
   }
 }
@@ -170,15 +184,17 @@ Content-Type: application/json
 **Resposta 201:**
 ```json
 {
-  "id": 101,
+  "id": 17,
   "title": "Comunicado Geral",
-  "content": "Este comunicado é para toda a escola.",
+  "content": "Este comunicado é destinado a toda a escola.",
   "status": "draft",
+  "school_id": 1,
   "attachment_url": null,
   "recipients": [
-    { "type": "School", "id": 4 }
+    { "type": "School", "id": 1 }
   ],
-  "created_at": "2026-03-21T12:00:00.000Z"
+  "created_at": "2026-03-21T12:00:00.000Z",
+  "updated_at": "2026-03-21T12:00:00.000Z"
 }
 ```
 
@@ -193,8 +209,8 @@ Content-Type: application/json
 ```
 ```json
 {
-  "error": "Validation failed: Title can't be blank, Content can't be blank",
-  "details": { ... }
+  "error": "Failed to create comunicado",
+  "details": ["Title can't be blank", "Content can't be blank"]
 }
 ```
 
@@ -202,11 +218,11 @@ Content-Type: application/json
 
 ## PATCH /comunicados/:id
 
-Atualiza um comunicado. Somente permitido enquanto `status = draft`.
+Atualiza um comunicado `draft`. Comunicados `sent` não podem ser alterados.
 
 ```
-PATCH http://localhost:3000/comunicados/12
-X-School-Id: 4
+PATCH http://localhost:3000/comunicados/3
+X-School-Id: 1
 Content-Type: application/json
 ```
 ```json
@@ -217,37 +233,27 @@ Content-Type: application/json
 }
 ```
 
-**Atualizar destinatários:**
+**Substituir destinatários:**
 ```json
 {
   "comunicado": {
     "recipients": [
-      { "type": "Turma", "id": 51 },
-      { "type": "Turma", "id": 52 }
+      { "type": "Turma", "id": 1 },
+      { "type": "Turma", "id": 2 }
     ]
   }
 }
 ```
 
-> Enviar `recipients` substitui todos os destinatários anteriores. Omitir a chave `recipients` mantém os existentes.
-
-**Resposta 200:**
-```json
-{
-  "id": 12,
-  "title": "Aviso: Feriado Municipal (atualizado)",
-  "status": "draft",
-  ...
-}
-```
+> Enviar `recipients` substitui todos os anteriores. Omitir a chave mantém os existentes.
 
 **Comunicado já enviado (422):**
 ```
-PATCH http://localhost:3000/comunicados/10
-X-School-Id: 4
+PATCH http://localhost:3000/comunicados/1
+X-School-Id: 1
 ```
 ```json
-{ "error": "Cannot update a sent comunicado" }
+{ "error": "Only draft comunicados can be updated" }
 ```
 
 ---
@@ -255,8 +261,8 @@ X-School-Id: 4
 ## DELETE /comunicados/:id
 
 ```
-DELETE http://localhost:3000/comunicados/12
-X-School-Id: 4
+DELETE http://localhost:3000/comunicados/3
+X-School-Id: 1
 ```
 
 **Resposta 200:**
@@ -268,11 +274,11 @@ X-School-Id: 4
 
 ## POST /comunicados/:id/send
 
-Envia o comunicado. Muda status de `draft` para `sent` e enfileira `ProcessDeliveriesJob` para criar as entregas.
+Muda status de `draft` → `sent` e enfileira o `ProcessDeliveriesJob`.
 
 ```
-POST http://localhost:3000/comunicados/12/send
-X-School-Id: 4
+POST http://localhost:3000/comunicados/3/send
+X-School-Id: 1
 ```
 
 **Resposta 200:**
@@ -281,22 +287,27 @@ X-School-Id: 4
 ```
 
 **Já enviado (422):**
+```
+POST http://localhost:3000/comunicados/1/send
+X-School-Id: 1
+```
 ```json
 { "error": "Comunicado is already sent" }
 ```
 
-> Após a requisição, o Sidekiq precisa estar rodando para que as `Delivery`s sejam criadas.
+> O Sidekiq precisa estar rodando para que as `Delivery`s sejam criadas em background.
 
 ---
 
 ## POST /comunicados/:id/read
 
-Marca o comunicado como lido para um responsável específico. Requer o header `X-Guardian-Id`.
+Marca como lido para o responsável do header `X-Guardian-Id`.
+O guardian_id `1` (Ursula Silva) ainda não leu o comunicado 1 — use para testar o fluxo feliz.
 
 ```
-POST http://localhost:3000/comunicados/10/read
-X-School-Id: 4
-X-Guardian-Id: 15001
+POST http://localhost:3000/comunicados/1/read
+X-School-Id: 1
+X-Guardian-Id: 1
 ```
 
 **Resposta 200:**
@@ -304,34 +315,44 @@ X-Guardian-Id: 15001
 { "message": "Comunicado marked as read" }
 ```
 
-**Sem entrega para esse responsável (422):**
+**Já lido (idempotente — 200):**
+```
+POST http://localhost:3000/comunicados/1/read
+X-School-Id: 1
+X-Guardian-Id: 4
+```
 ```json
-{ "error": "No delivery found for this guardian" }
+{ "message": "Comunicado already read" }
 ```
 
-**Sem header `X-Guardian-Id` (404):**
+**Sem entrega para esse responsável (422):**
+```
+POST http://localhost:3000/comunicados/1/read
+X-School-Id: 1
+X-Guardian-Id: 9999
+```
 ```json
-{ "error": "Guardian not found" }
+{ "error": "No delivery found for this guardian" }
 ```
 
 ---
 
 ## GET /comunicados/:id/stats
 
-Retorna estatísticas de leitura do comunicado.
+Retorna estatísticas de leitura do comunicado 1, que possui ~6.668 entregas com ~2.229 leituras.
 
 ```
-GET http://localhost:3000/comunicados/10/stats
-X-School-Id: 4
+GET http://localhost:3000/comunicados/1/stats
+X-School-Id: 1
 ```
 
 **Resposta 200:**
 ```json
 {
-  "total": 5000,
-  "read": 1650,
-  "unread": 3350,
-  "read_percentage": 33.0
+  "total": 6668,
+  "read": 2229,
+  "unread": 4439,
+  "read_percentage": 33.43
 }
 ```
 
@@ -340,10 +361,10 @@ X-School-Id: 4
 ## Fluxo completo de ponta a ponta
 
 ```
-1. POST /comunicados          → cria rascunho (draft)
-2. PATCH /comunicados/:id     → ajusta título/conteúdo/destinatários
-3. POST /comunicados/:id/send → envia (status = sent, job enfileirado)
-   [Sidekiq processa ProcessDeliveriesJob → cria Deliveries]
-4. POST /comunicados/:id/read → responsável confirma leitura
-5. GET  /comunicados/:id/stats → escola acompanha taxa de leitura
+1. POST /comunicados              → cria rascunho (draft), retorna id
+2. PATCH /comunicados/:id         → ajusta título / destinatários
+3. POST /comunicados/:id/send     → envia (status = sent, job enfileirado)
+   [Sidekiq: ProcessDeliveriesJob → cria Deliveries para cada responsável]
+4. POST /comunicados/:id/read     → responsável confirma leitura (X-Guardian-Id)
+5. GET  /comunicados/:id/stats    → escola acompanha taxa de leitura
 ```
