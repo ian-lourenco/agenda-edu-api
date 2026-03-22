@@ -1,21 +1,16 @@
 # Payloads para Teste Manual (Insomnia / Postman)
 
-IDs de referência após `db:seed`:
-
-| Entidade | ID | Nome |
-|---|---|---|
-| School | `1` | Escola Estadual Dom Pedro II |
-| School | `2` | Colégio Municipal Tiradentes |
-| Turma | `1` | 1A Alfa (school 1) |
-| Turma | `2` | 1B Beta (school 1) |
-| Turma | `3` | 2A Gama (school 1) |
-| Student | `1` | Ana Silva |
-| Student | `2` | Bruno Ferreira |
-| Guardian | `1` | Ursula Silva (sem leitura no comunicado 1) |
-| Guardian | `4` | (já leu o comunicado 1) |
-| Comunicado `sent` | `1` | Reunião de Pais - 1º Bimestre (school 1) |
-| Comunicado `sent` | `2` | Calendário de Provas - 1º Semestre (school 1) |
-| Comunicado `draft` | `3` | Aviso: Feriado Municipal (school 1) |
+> Os IDs nos exemplos abaixo são ilustrativos. Como o banco persiste entre execuções, os IDs reais após `db:seed` dependem do estado anterior do banco.
+>
+> Para consultar os IDs reais antes de testar:
+> ```bash
+> bin/rails runner "
+>   puts School.pluck(:id, :name).inspect
+>   puts Comunicado.where(status: :sent).pluck(:id, :school_id, :title).inspect
+>   puts Comunicado.where(status: :draft).pluck(:id, :school_id, :title).inspect
+>   puts Guardian.joins(:deliveries).limit(2).pluck(:id, :name).inspect
+> "
+> ```
 
 ---
 
@@ -23,15 +18,15 @@ IDs de referência após `db:seed`:
 
 | Header | Valor | Obrigatório em |
 |---|---|---|
-| `X-School-Id` | `1` | Todas as rotas |
-| `X-Guardian-Id` | `1` | `POST /comunicados/:id/read` |
+| `X-School-Id` | ID de uma escola existente | Todas as rotas |
+| `X-Guardian-Id` | ID de um responsável com entrega | `POST /comunicados/:id/read` |
 | `Content-Type` | `application/json` | POST e PATCH |
 
 ---
 
 ## GET /comunicados
 
-Lista todos os comunicados da escola 1.
+Lista todos os comunicados da escola.
 
 ```
 GET http://localhost:3000/comunicados
@@ -44,7 +39,7 @@ X-School-Id: 1
   {
     "id": 1,
     "title": "Reunião de Pais - 1º Bimestre",
-    "content": "...",
+    "content": "Convidamos todos os responsáveis para a reunião bimestral.",
     "status": "sent",
     "school_id": 1,
     "attachment_url": null,
@@ -57,7 +52,7 @@ X-School-Id: 1
   {
     "id": 3,
     "title": "Aviso: Feriado Municipal",
-    "content": "...",
+    "content": "Não haverá aula no feriado do próximo dia 15.",
     "status": "draft",
     "school_id": 1,
     "attachment_url": null,
@@ -91,7 +86,7 @@ X-School-Id: 1
 {
   "id": 1,
   "title": "Reunião de Pais - 1º Bimestre",
-  "content": "Convidamos todos os responsáveis para a reunião bimestral de acompanhamento pedagógico.",
+  "content": "Convidamos todos os responsáveis para a reunião bimestral.",
   "status": "sent",
   "school_id": 1,
   "attachment_url": null,
@@ -118,13 +113,14 @@ X-School-Id: 1
 
 Cria um comunicado. Status inicial é sempre `draft`.
 
-### Destinatário: escola inteira
-
 ```
 POST http://localhost:3000/comunicados
 X-School-Id: 1
 Content-Type: application/json
 ```
+
+### Destinatário: escola inteira
+
 ```json
 {
   "comunicado": {
@@ -142,8 +138,8 @@ Content-Type: application/json
 ```json
 {
   "comunicado": {
-    "title": "Aviso para a Turma 1A Alfa",
-    "content": "Reunião específica para os pais da turma 1A Alfa.",
+    "title": "Aviso para a Turma 1A",
+    "content": "Reunião específica para os pais da turma 1A.",
     "recipients": [
       { "type": "Turma", "id": 1 }
     ]
@@ -156,7 +152,7 @@ Content-Type: application/json
 ```json
 {
   "comunicado": {
-    "title": "Aviso individual - Ana Silva",
+    "title": "Aviso individual",
     "content": "Por favor entre em contato com a secretaria.",
     "recipients": [
       { "type": "Student", "id": 1 }
@@ -184,7 +180,7 @@ Content-Type: application/json
 **Resposta 201:**
 ```json
 {
-  "id": 17,
+  "id": 20,
   "title": "Comunicado Geral",
   "content": "Este comunicado é destinado a toda a escola.",
   "status": "draft",
@@ -225,6 +221,8 @@ PATCH http://localhost:3000/comunicados/3
 X-School-Id: 1
 Content-Type: application/json
 ```
+
+**Atualizar título:**
 ```json
 {
   "comunicado": {
@@ -274,7 +272,7 @@ X-School-Id: 1
 
 ## POST /comunicados/:id/send
 
-Muda status de `draft` → `sent` e enfileira o `ProcessDeliveriesJob`.
+Muda status `draft` → `sent` e enfileira o `ProcessDeliveriesJob`.
 
 ```
 POST http://localhost:3000/comunicados/3/send
@@ -301,8 +299,8 @@ X-School-Id: 1
 
 ## POST /comunicados/:id/read
 
-Marca como lido para o responsável do header `X-Guardian-Id`.
-O guardian_id `1` (Ursula Silva) ainda não leu o comunicado 1 — use para testar o fluxo feliz.
+Marca como lido para o responsável informado em `X-Guardian-Id`.
+Use um guardian que tenha entrega para o comunicado e ainda não tenha lido.
 
 ```
 POST http://localhost:3000/comunicados/1/read
@@ -315,12 +313,7 @@ X-Guardian-Id: 1
 { "message": "Comunicado marked as read" }
 ```
 
-**Já lido (idempotente — 200):**
-```
-POST http://localhost:3000/comunicados/1/read
-X-School-Id: 1
-X-Guardian-Id: 4
-```
+**Já lido — idempotente (200):**
 ```json
 { "message": "Comunicado already read" }
 ```
@@ -339,7 +332,7 @@ X-Guardian-Id: 9999
 
 ## GET /comunicados/:id/stats
 
-Retorna estatísticas de leitura do comunicado 1, que possui ~6.668 entregas com ~2.229 leituras.
+Retorna estatísticas de leitura. Só faz sentido em comunicados `sent` com deliveries criadas.
 
 ```
 GET http://localhost:3000/comunicados/1/stats
@@ -361,7 +354,7 @@ X-School-Id: 1
 ## Fluxo completo de ponta a ponta
 
 ```
-1. POST /comunicados              → cria rascunho (draft), retorna id
+1. POST /comunicados              → cria rascunho (draft), anote o id retornado
 2. PATCH /comunicados/:id         → ajusta título / destinatários
 3. POST /comunicados/:id/send     → envia (status = sent, job enfileirado)
    [Sidekiq: ProcessDeliveriesJob → cria Deliveries para cada responsável]
