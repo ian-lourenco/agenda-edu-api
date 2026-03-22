@@ -74,6 +74,6 @@ class ComunicadosController < ApplicationController
   end
 
   def comunicado_params
-    params.expect(comunicado: [:title, :content, :attachment, { recipients: %i[type id] }])
+    params.expect(comunicado: [:title, :content, :attachment, { recipients: [%i[type id]] }])
   end
 end
